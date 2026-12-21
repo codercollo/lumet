@@ -1,11 +1,11 @@
-# Lumet — Context Audit (Post-M2 Audience & Calibration)
+# Lumet — Context Audit (Post-M3 Proposals & Holds)
 
 **Date:** 2026-12-21
-**Milestone Completed:** M2 — Audience & Calibration (P2)
+**Milestone Completed:** M3 — Proposals & Holds (P3)
 
 ## 1. File Count Audit
-- **M2 Bundle Files:** 22 files (`scripts/import_osm.sh`, `migrations/000003_exposure.{up,down}.sql`, `internal/exposure/*`, `cmd/api/{counts,admin}.go`, `tests/{counts,exposure_admin}_test.go`, `web/` admin/counts views & CSV template, `context.md`).
+- **M3 Bundle Files:** 17 files (`migrations/000004_proposals.{up,down}.sql`, `cmd/api/{proposals,reservations}.go`, `internal/data/queries/{proposals,reservations}.sql`, `internal/mailer/templates/quote_response.tmpl`, `tests/{proposals,public_link}_test.go`, `tests/testdata/reservations.csv`, `web/` public layout, basket/response components, proposals & `/p/[slug]` pages).
 
-## 2. Schema & Engine State
-- `000003_exposure`: Added `calibration_method` enum, `traffic_counts`, and `exposure_estimates`.
-- `internal/exposure`: Added validation, count sanity checks, impression engine, and report aggregation.
+## 2. Schema & Workflow State
+- `000004_proposals`: Added `proposals`, `proposal_items`, `reservations` (with PostGIS `EXCLUDE USING gist` double-booking guard), `link_events`, and `proposal_responses`.
+- Link lifecycle supports `quote` and `report` phases, 48/72h holds, and `410` on lost/cancelled/expired links.
