@@ -1,1 +1,1 @@
-package exposure\n
+package exposure

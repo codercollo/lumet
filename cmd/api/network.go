@@ -1,1 +1,1 @@
-package main\n
+package main

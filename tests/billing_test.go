@@ -1,1 +1,1 @@
-package tests\n
+package tests

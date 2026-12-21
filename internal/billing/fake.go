@@ -1,1 +1,1 @@
-package billing\n
+package billing
