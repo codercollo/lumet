@@ -1,11 +1,11 @@
-# Lumet — Context Audit (Post-M4 Sales Tools & Billing)
+# Lumet — Context Audit (Post-M5 Public Page & Buyer Workspace)
 
 **Date:** 2026-12-21
-**Milestone Completed:** M4 — Sales Tools & Billing (P4)
+**Milestone Completed:** M5 — Public Page & Buyer Workspace (P5)
 
 ## 1. File Count Audit
-- **M4 Bundle Files:** 31 files in archive (`migrations/000005_sales_tools.{up,down}.sql`, `cmd/api/{insights,reports,packages,billing,devtools,jobs}.go`, `internal/billing/*`, `internal/data/queries/{insights,billing}.sql`, mailer templates, `internal/exposure/report.{go,_test.go}`, `tests/{sales_tools,billing}_test.go`, `web/` middleware/pages).
+- **M5 Bundle Files:** 20 files (`migrations/000006_buyers_network.{up,down}.sql`, `cmd/api/{public,buyer,briefs}.go`, `internal/data/queries/{buyers,briefs}.sql`, mailer templates, `tests/{public_page,buyer}_test.go`, `web/` buyer layout/middleware/components/pages).
 
-## 2. Billing & Jobs State
-- Added `plans`, `subscriptions`, `payments` (single pending per operator), and `audit_log`.
-- Implemented `Provider` interface, `FakeProvider`, and `PayHeroClient` with `httptest` coverage.
+## 2. Schema & Isolation State
+- `000006_buyers_network`: Added `buyers`, `users.buyer_id`, `operators.public_page_enabled/network_opt_in`, `structures.discoverable`, `proposals.buyer_id/source_brief_id`, `briefs`, `brief_corridors`, and `brief_targets`.
+- Public quote requests include honeypot protection and workspace claims email only the stored `client_email`.
