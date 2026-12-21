@@ -1,11 +1,8 @@
-# Lumet — Context Audit (Post-M5 Public Page & Buyer Workspace)
+# Lumet — Context Audit (Post-M6 Network — All Milestones Complete)
 
 **Date:** 2026-12-21
-**Milestone Completed:** M5 — Public Page & Buyer Workspace (P5)
+**Milestone Completed:** M6 — Network Briefs & Campaigns (P6)
 
 ## 1. File Count Audit
-- **M5 Bundle Files:** 20 files (`migrations/000006_buyers_network.{up,down}.sql`, `cmd/api/{public,buyer,briefs}.go`, `internal/data/queries/{buyers,briefs}.sql`, mailer templates, `tests/{public_page,buyer}_test.go`, `web/` buyer layout/middleware/components/pages).
-
-## 2. Schema & Isolation State
-- `000006_buyers_network`: Added `buyers`, `users.buyer_id`, `operators.public_page_enabled/network_opt_in`, `structures.discoverable`, `proposals.buyer_id/source_brief_id`, `briefs`, `brief_corridors`, and `brief_targets`.
-- Public quote requests include honeypot protection and workspace claims email only the stored `client_email`.
+- **M6 Bundle Files:** 7 files (`migrations/000007_campaigns.{up,down}.sql`, `cmd/api/network.go`, `internal/data/queries/network.sql`, `tests/network_test.go`, `web/app/pages/buyer/{briefs,campaigns}.vue`).
+- All 6 backend/manifest milestones (P1–P6) are now deployed. Next phase: flesh out `.vue` pages against the backend contracts.

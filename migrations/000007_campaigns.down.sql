@@ -1,0 +1,6 @@
+BEGIN;
+
+DROP TABLE IF EXISTS campaign_quotes;
+DROP TABLE IF EXISTS campaigns;
+
+COMMIT;
