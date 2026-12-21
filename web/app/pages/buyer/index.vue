@@ -1,11 +1,21 @@
-        <script setup lang="ts">
+<script setup lang="ts">
 definePageMeta({ layout: 'buyer', middleware: 'buyer' })
-// Lumet M5 — buyer/index
-        </script>
+const { request } = useLumetApi()
+const quotes = ref<any[]>([])
+onMounted(async () => {
+  const res = await request<{ quotes: any[] }>('/buyer/quotes')
+  quotes.value = res.quotes ?? []
+})
+</script>
 
-        <template>
-          <section class="p-6 space-y-4">
-            <h1 class="text-xl font-semibold">buyer/index</h1>
-            <p class="text-sm text-gray-600">Milestone 5 stub (wired during frontend pass).</p>
-          </section>
-        </template>
+<template>
+  <section class="space-y-4">
+    <h1 class="text-2xl font-semibold">Buyer Quote Inbox</h1>
+    <div class="space-y-2">
+      <div v-for="q in quotes" :key="q.id" class="rounded border bg-white p-4 flex items-center justify-between">
+        <NuxtLink :to="`/buyer/quotes/${q.id}`" class="font-medium underline">{{ q.title }}</NuxtLink>
+        <span class="text-xs text-gray-500">{{ q.status }}</span>
+      </div>
+    </div>
+  </section>
+</template>

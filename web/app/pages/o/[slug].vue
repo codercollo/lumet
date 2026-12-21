@@ -1,11 +1,28 @@
-        <script setup lang="ts">
+<script setup lang="ts">
 definePageMeta({ layout: 'public' })
-// Lumet M5 — o/[slug]
-        </script>
+const route = useRoute()
+const { request } = useLumetApi()
+const slug = String(route.params.slug)
+const op = ref<any>(null)
+const sent = ref(false)
 
-        <template>
-          <section class="p-6 space-y-4">
-            <h1 class="text-xl font-semibold">o/[slug]</h1>
-            <p class="text-sm text-gray-600">Milestone 5 stub (wired during frontend pass).</p>
-          </section>
-        </template>
+async function load() {
+  const res = await request<{ operator: any }>(`/public/operators/${slug}`)
+  op.value = res.operator
+}
+
+async function submitBrief(payload: any) {
+  await request(`/public/operators/${slug}/requests`, { method: 'POST', body: JSON.stringify(payload) })
+  sent.value = true
+}
+
+onMounted(load)
+</script>
+
+<template>
+  <section class="space-y-6">
+    <h1 class="text-2xl font-semibold">{{ op?.name || slug }} — Available Boards</h1>
+    <BriefForm show-budget submit-label="Request quote" @submit="submitBrief" />
+    <p v-if="sent" class="text-sm text-green-700">Request sent to the operator.</p>
+  </section>
+</template>
