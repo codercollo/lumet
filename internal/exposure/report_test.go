@@ -11,3 +11,10 @@ func TestSummarize(t *testing.T) {
 		t.Fatalf("unexpected summary: %+v", sum)
 	}
 }
+
+func TestEffectiveCPM(t *testing.T) {
+	cpm := EffectiveCPM(70000, 100000, 7)
+	if cpm != 700 {
+		t.Fatalf("expected 700 CPM, got %v", cpm)
+	}
+}
