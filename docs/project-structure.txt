@@ -1,0 +1,189 @@
+lumet/
+Priority: P1 foundation + auth + structures + map | P2 exposure + calibration + admin | P3 proposals + reservations + client link | P4 sales tools + billing | P5 public page + buyer workspace | P6 network briefs + campaigns
+Files: 165 (P1 67, P2 22, P3 17, P4 32, P5 20, P6 7), excluding generated internal/data/sqlc/. Breakdown at the bottom; milestones in spec.md section 8.
+
+├── Makefile                          P1  run, test, audit, build, migrate, sqlc, promote, up/down
+├── docker-compose.yml                P1  db, migrate, api, web, caddy, mailpit (dev profile)
+├── .env.example                      P1  incl. PAYMENTS_PROVIDER, PAYHERO_BASIC_TOKEN, PAYHERO_CHANNEL_ID, PAYHERO_WEBHOOK_SECRET, PUBLIC_BASE_URL, DEVTOOLS, BILLING_TEST_AMOUNT_KES
+├── .gitignore                        P1  .env, build output, node_modules
+├── go.mod / go.sum                   P1
+├── sqlc.yaml                         P1
+├── README.md / spec.md               P1  docs
+├── db.dbml / project-structure.txt   P1  docs
+│
+├── docker/
+│   ├── api.Dockerfile                P1  multi-stage build, -ldflags version (also used by the SUT)
+│   ├── web.Dockerfile                P1  build context web/
+│   └── Caddyfile                     P1  /v1 and /files -> api, rest -> web, blocks /debug, security headers
+│
+├── migrations/                       golang-migrate (each has .up.sql and .down.sql)
+│   ├── 000001_base.sql               P1  extensions, operators, users, tokens, permissions, users_permissions (+ seed)
+│   ├── 000002_structures.sql         P1  corridors, structures, structure_photos
+│   ├── 000003_exposure.sql           P2  road_segments, count_sites, count_uploads, counts, method_versions, structure_segments, exposure_estimates, validation_runs
+│   ├── 000004_proposals.sql          P3  proposals, proposal_items, reservations (exclusion constraint), link_events, proposal_responses
+│   ├── 000005_sales_tools.sql        P4  audit_log, packages, package_items, plans (seed), subscriptions, payments
+│   ├── 000006_buyers_network.sql     P5  buyers, users.buyer_id, operators.public_page_enabled/network_opt_in, structures.discoverable, proposals.buyer_id/source_brief_id, briefs, brief_corridors, brief_targets
+│   └── 000007_campaigns.sql          P6  campaigns, campaign_quotes
+│
+├── scripts/
+│   └── import_osm.sh                 P2  osm2pgsql -> road_segments (one-off)
+│
+├── cmd/api/
+│   ├── main.go                       P1  config flags/env, pgx pool, version
+│   ├── server.go                     P1  http server, graceful shutdown, background WaitGroup
+│   ├── routes.go                     P1  chi router, route groups per section 4 of spec
+│   ├── middleware.go                 P1  recover, timeout, rate limit, CORS, authenticate, require permission, subscription gate (402 when suspended), metrics
+│   ├── context.go                    P1  current user, operator or buyer in request context
+│   ├── helpers.go                    P1  readJSON (strict), writeJSON (envelopes), params, background()
+│   ├── errors.go                     P1  error responses
+│   ├── healthcheck.go                P1  /v1/healthcheck
+│   ├── users.go                      P1  signup, activate, reset password, /me, operator users
+│   ├── tokens.go                     P1  authentication, activation, password-reset
+│   ├── operator.go                   P1  branding, logo, public page and network opt-in
+│   ├── structures.go                 P1  CRUD, list, map, CSV import, photos, history, discoverable (calibrated only)
+│   ├── counts.go                     P2  operator CSV upload: stage, run gates, auto-approve or flag, upload history
+│   ├── admin.go                      P2  operators, holdout sites, flagged-upload review, method versions, validate, activate
+│   ├── proposals.go                  P3  CRUD, send, status, public view, events, accept or request changes
+│   ├── reservations.go               P3  list, manual, CSV import, release
+│   ├── insights.go                   P4  today dashboard, vacancies, renewals and renewal drafts, sales history
+│   ├── reports.go                    P4  revenue and occupancy reports, CSV exports
+│   ├── packages.go                   P4  saved board packages
+│   ├── billing.go                    P4  billing status, checkout (STK push), payment history and status, PayHero webhook
+│   ├── devtools.go                   P4  /v1/dev/*: simulate payment outcome, advance subscription; registered only when DEVTOOLS=true
+│   ├── jobs.go                       P4  hold expiry, Monday vacancy digest, close expired briefs, payment reconciliation, daily billing run
+│   ├── public.go                     P5  operator public page, quote requests, workspace claim
+│   ├── buyer.go                      P5  buyer quote inbox, compare, accept or request changes
+│   ├── briefs.go                     P5  operator inbox, prefilled draft from a brief, decline
+│   └── network.go                    P6  buyer briefs, routing to opted-in operators, anonymous availability counts, campaigns and report
+│
+├── internal/
+│   ├── data/
+│   │   ├── models.go                 P1  Models struct, ErrRecordNotFound, ErrEditConflict
+│   │   ├── filters.go                P1  sort whitelist, pagination, metadata
+│   │   ├── structures.go             P1  hand-written list (dynamic sort, full-text search)
+│   │   ├── queries/                  P1-P6  sqlc input, one .sql per area: users, tokens, permissions, structures (P1); exposure, admin (P2); proposals incl. packages, reservations (P3); insights incl. reports, billing (P4); buyers, briefs (P5); network (P6)
+│   │   └── sqlc/                     P1  generated, do not edit
+│   ├── validator/
+│   │   └── validator.go              P1
+│   ├── billing/
+│   │   ├── billing.go                P4  Provider interface (Charge, Status), plan pricing, period maths, settlement
+│   │   ├── payhero.go                P4  PayHero client: STK push (POST /api/v2/payments), transaction status
+│   │   ├── payhero_test.go           P4  against an httptest server: request shape, auth header, status mapping
+│   │   └── fake.go                   P4  in-memory provider for development and tests
+│   ├── mailer/
+│   │   ├── mailer.go                 P1
+│   │   └── templates/                P1-P5  user_welcome.tmpl, token_password_reset.tmpl (P1); quote_response.tmpl (P3); vacancy_digest.tmpl, payment_receipt.tmpl, renewal_due.tmpl (P4); buyer_welcome.tmpl, brief_received.tmpl (P5)
+│   └── exposure/
+│       ├── engine.go                 P2  viewshed, flows, Monte Carlo, CPM
+│       ├── validate.go               P2  hold-out error
+│       ├── countcheck.go             P2  upload gates: duplicates, bounds (3x median, zero 07-18), coverage
+│       ├── countcheck_test.go        P2  unit tests for the gates
+│       ├── engine_test.go            P2  unit tests for the maths
+│       ├── report.go                 P4  frozen vs current exposure, effective CPM, campaign sums
+│       └── report_test.go            P4  unit tests for the report maths
+│
+├── tests/                            black-box integration tests against the SUT (testcontainers)
+│   ├── sut/
+│   │   └── sut.go                    P1  Start(): postgis + mailpit + api (built from docker/api.Dockerfile) on one network,
+│   │                                     applies migrations, returns BaseURL, DB handle, helpers (signup, login, read activation email);
+│   │                                     Teardown(): terminates all containers and the network
+│   ├── main_test.go                  P1  TestMain: start the SUT once, run the suite, always tear down
+│   ├── auth_test.go                  P1  signup, activation, login, reset, permissions, tenant isolation
+│   ├── structures_test.go            P1  CRUD, 409 on stale version, CSV import and plan limit, filters
+│   ├── counts_test.go                P2  upload gates (reject, flag, auto-approve), coverage flips calibrated, admin review
+│   ├── exposure_admin_test.go        P2  method validate and activate, snapshots on sent proposals unchanged
+│   ├── proposals_test.go             P3  send creates holds, double-booking 409, won/lost, expired-hold release
+│   ├── public_link_test.go           P3  no list rate or notes leaked, 404/410, view events, accept or request changes
+│   ├── sales_tools_test.go           P4  dashboard, renewal draft, reports, packages, CSV export, report phase of the link
+│   ├── billing_test.go               P4  checkout, settlement, replay and forged callback, failure and timeout, suspension (402), devtools
+│   ├── public_page_test.go           P5  public page lists only free calibrated boards, quote request reaches the inbox, prefilled draft
+│   ├── buyer_test.go                 P5  claim emails client_email only, buyer scope isolation, inbox, compare, accept
+│   ├── network_test.go               P6  brief routing (opted-in, calibrated, free), anonymity until reply, campaign report, no vault leaks
+│   └── testdata/                     P1-P3  structures.csv (P1); counts.csv, counts_flagged.csv (P2); reservations.csv (P3)
+│
+└── web/                              Nuxt 4 project (Vue 3, TypeScript, Nuxt UI), responsive for phones
+    ├── nuxt.config.ts                P1
+    ├── package.json / package-lock.json  P1
+    ├── public/
+    │   └── counts-template.csv       P2  count CSV header and one example row
+    └── app/                          Nuxt 4 srcDir
+        ├── app.vue                   P1
+        ├── assets/css/main.css       P1  Tailwind, print stylesheet for the public link
+        ├── layouts/
+        │   ├── default.vue           P1  operator nav, operator name, billing banner
+        │   ├── public.vue            P3  client link and operator page
+        │   └── buyer.vue             P5  buyer nav
+        ├── middleware/
+        │   ├── auth.ts               P1
+        │   ├── admin.ts              P2
+        │   ├── buyer.ts              P5  buyer-only routes
+        │   └── devonly.ts            P4  404 unless devtools are enabled
+        ├── composables/
+        │   ├── useApi.ts             P1  $fetch wrapper: base URL, Bearer token, error mapping
+        │   └── useAuth.ts            P1  token cookie, /me, permissions, operator or buyer
+        ├── components/
+        │   ├── MapView.vue           P1  Leaflet map and pins
+        │   ├── StructurePanel.vue    P1  side panel and details
+        │   ├── AudienceRange.vue     P1  p10-p90 range, "not calibrated", plain-words line for clients
+        │   ├── StatusBadge.vue       P1
+        │   ├── CsvImport.vue         P1  structures and reservations import
+        │   ├── ProposalBasket.vue    P3  boards, dates, price, live CPM
+        │   ├── QuoteResponse.vue     P3  accept or request changes, claim workspace
+        │   ├── ExposureReport.vue    P4  frozen vs current exposure, effective CPM (link and campaigns)
+        │   ├── BriefForm.vue         P5  corridors, dates, budget (public page and buyer briefs)
+        │   └── CompareTable.vue      P5  side-by-side quotes
+        └── pages/
+            ├── index.vue             P1  map
+            ├── login.vue             P1
+            ├── signup.vue            P1
+            ├── activate.vue          P1
+            ├── reset-password.vue    P1
+            ├── structures/
+            │   ├── index.vue         P1  table, filters, import
+            │   └── [id].vue          P1  details, photos, reservations, history
+            ├── admin/
+            │   ├── index.vue         P2  operators
+            │   ├── counts.vue        P2  flagged upload review queue
+            │   └── methods.vue       P2  versions, validate, activate
+            ├── proposals/
+            │   ├── index.vue         P3
+            │   ├── new.vue           P3
+            │   └── [id].vue          P3  detail, send, share (copy link, WhatsApp wa.me, email)
+            ├── p/
+            │   └── [slug].vue        P3  client link: quote phase, report phase (P4), accept, claim
+            ├── o/
+            │   └── [slug].vue        P5  operator public availability page and quote request
+            ├── buyer/
+            │   ├── index.vue         P5  quote inbox
+            │   ├── compare.vue       P5
+            │   ├── quotes/
+            │   │   └── [id].vue      P5  quote detail, accept or request changes
+            │   ├── briefs.vue        P6  new brief with anonymous counts, brief status
+            │   └── campaigns.vue     P6  campaigns and exposure report
+            ├── dev/
+            │   └── billing.vue       P4  devtools: pending payments, simulate outcome, advance subscription
+            ├── billing.vue           P4  plan, period, pay by M-Pesa, history
+            ├── counts.vue            P2  corridor calibration progress, template, upload, history
+            ├── today.vue             P4  dashboard
+            ├── renewals.vue          P4
+            ├── packages.vue          P4
+            ├── reports.vue           P4  revenue, occupancy, export
+            ├── vacancies.vue         P4
+            ├── sales-history.vue     P4
+            ├── inbox.vue             P5  briefs and quote requests
+            └── settings.vue          P4  branding, team, public page, network opt-in
+
+File count (165, excluding generated internal/data/sqlc/; migrations count .up.sql and .down.sql)
+
+  Area                          Files   P1   P2   P3   P4   P5   P6
+  root (config + docs)             11   11    .    .    .    .    .
+  docker/                           3    3    .    .    .    .    .
+  migrations/                      14    4    2    2    2    2    2
+  scripts/                          1    .    1    .    .    .    .
+  cmd/api/                         26   12    2    2    6    3    1
+  internal/                        37   11    7    3   11    4    1
+  tests/                           17    5    4    3    2    2    1
+  web/                             56   21    6    7   11    9    2
+  Total                           165   67   22   17   32   20    7
+
+Check: git ls-files | grep -v '^internal/data/sqlc/' | wc -l   ->  165

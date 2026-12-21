@@ -1,0 +1,2 @@
+code,name,corridor_slug,lat,lng,facing_deg,format,width_m,height_m,illuminated,list_rate_kes,state,notes
+NRB-001,Mombasa Rd Inbound,mombasa-road,-1.319167,36.854167,180,static,12.0,6.0,true,250000,active,Near Nyayo Stadium

@@ -1,0 +1,7 @@
+DROP TABLE IF EXISTS users_permissions;
+DROP TABLE IF EXISTS permissions;
+DROP TABLE IF EXISTS tokens;
+DROP TABLE IF EXISTS users;
+DROP TABLE IF EXISTS operators;
+DROP TYPE IF EXISTS token_scope;
+DROP TYPE IF EXISTS plan_tier;

@@ -1,0 +1,1 @@
+#!/usr/bin/env bash\nset -Eeuo pipefail\n\n# TODO: import OSM road data with osm2pgsql.\n
